@@ -33,15 +33,22 @@ public class RedissonCommonAutoConfiguration {
     
     @Bean
     public RedissonClient redissonClient(RedisProperties redisProperties, RedissonBaseProperties redissonBaseProperties){
+
         Config config = new Config();
-        String prefix = "redis://";
-        Method method = ReflectionUtils.findMethod(RedisProperties.class, "isSsl");
-        if (method != null && (Boolean)ReflectionUtils.invokeMethod(method, redisProperties)) {
-            prefix = "rediss://";
-        }
+//        String prefix = "redis://";
+//        Method method = ReflectionUtils.findMethod(RedisProperties.class, "isSsl");
+//        if (method != null && (Boolean)ReflectionUtils.invokeMethod(method, redisProperties)) {
+//            prefix = "rediss://";
+//        }
+        String host = "192.168.100.128";  // 你的虚拟机 IP
+        int port = 6379;
+        String password = "83146647";     // 你的密码
+
+        System.out.println("强制使用 Redis 地址: " + host + ":" + port);
         config.useSingleServer()
-                .setAddress(prefix + redisProperties.getHost() + ":" + redisProperties.getPort())
-                .setConnectTimeout(1000)
+//                .setAddress(prefix + redisProperties.getHost() + ":" + redisProperties.getPort())
+                .setAddress("redis://" + host + ":" + port)
+                .setConnectTimeout(10000)
                 .setDatabase(redisProperties.getDatabase())
                 .setPassword(redisProperties.getPassword());
         config.setThreads(redissonBaseProperties.getThreads());
@@ -75,4 +82,5 @@ public class RedissonCommonAutoConfiguration {
     public LockInfoHandleFactory lockInfoHandleFactory(){
         return new LockInfoHandleFactory();
     }
+
 }

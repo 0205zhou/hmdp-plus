@@ -104,6 +104,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
 
         // 4.根据手机号查询用户
+        /* 等价于SQL： SELECT * FROM user_phone WHERE phone = '13800001111' LIMIT 1*/
         UserPhone userPhone = userPhoneService.lambdaQuery().eq(UserPhone::getPhone, phone).one();
 
         User user = null;
@@ -119,19 +120,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         // 7.1.随机生成token，作为登录令牌
         String token = UUID.randomUUID().toString(true);
         // 7.2.将User对象转为HashMap存储
-        UserDTO userDTO = BeanUtil.copyProperties(user, UserDTO.class);
+        UserDTO userDTO = BeanUtil.copyProperties(user, UserDTO.class);//Hutool工具包 中的方法,将一个对象的属性值复制到另一个对象中
         Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
                 CopyOptions.create()
-                        .setIgnoreNullValue(true)
-                        .setFieldValueEditor((fieldName, fieldValue) -> fieldValue.toString()));
+                        .setIgnoreNullValue(true)//当源对象的属性值为null时，不复制到目标对象
+                        .setFieldValueEditor((fieldName, fieldValue) -> fieldValue.toString()));//对每个要复制的值进行自定义处理
         // 7.3.存储
         String tokenKey = LOGIN_USER_KEY + token;
         stringRedisTemplate.opsForHash().putAll(tokenKey, userMap);
         // 7.4.设置token有效期（按秒设置，避免 Redisson pExpire 递归问题）
         stringRedisTemplate.expire(
-                tokenKey,
-                TimeUnit.SECONDS.convert(LOGIN_USER_TTL, TimeUnit.MINUTES),
-                TimeUnit.SECONDS
+                tokenKey, // 键
+                TimeUnit.SECONDS.convert(LOGIN_USER_TTL, TimeUnit.MINUTES), // 转换为秒
+                TimeUnit.SECONDS // 时间单位
         );
 
         // 8.返回token
